@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COOPER — Анализ видимости класса</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--grid:#262626;--card:#0a0a0a;--ink:#fff;--text:#f2f2f2;--mute:#8a8a8a;--red:#fff;--mark:#fff;--marktext:#000;--onink:#000;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--grid:#dcdcdc;--card:#f6f6f6;--ink:#000;--text:#111;--mute:#6b6b6b;--red:#000;--mark:#000;--marktext:#fff;--onink:#fff;color-scheme:light}}
+*{box-sizing:border-box;margin:0}
+body{background-color:var(--bg);color:var(--text);font:16px/1.45 Onest,system-ui,sans-serif;letter-spacing:-.005em}
+main{max-width:480px;margin:auto;padding:18px 16px 110px}
+.brand{position:relative;display:flex;align-items:center;gap:12px;padding-bottom:14px}.brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform-origin:left}
+.mark{width:34px;height:34px;color:var(--ink);flex:none}
+.brand b{font:700 22px/1 Unbounded,Onest,sans-serif;letter-spacing:.14em;color:var(--ink)}.lang-switch{margin-left:auto;min-height:36px;padding:0 10px;font-size:12px;letter-spacing:.04em;white-space:nowrap}
+h1{font:500 30px/1.1 Unbounded,Onest,sans-serif;letter-spacing:-.02em;margin-top:22px}
+h2{font:500 19px/1.2 Unbounded,Onest,sans-serif;margin:22px 0 6px;letter-spacing:-.01em}
+p{color:var(--mute);margin-bottom:14px}
+.progress{display:flex;gap:4px;margin-top:16px}.progress i{flex:1;height:3px;background:var(--grid);position:relative;overflow:hidden}.progress i::after{content:"";position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.progress i.on::after{transform:scaleX(1)}
+button{font:600 15px Onest,system-ui,sans-serif;color:var(--text);background:var(--card);border:1px solid var(--grid);border-radius:4px;min-height:48px;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:var(--ink)}
+button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--onink)}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible,g:focus-visible rect{outline:2px solid var(--ink);outline-offset:3px;stroke:var(--ink)}
+.patrol-note{border-left:2px solid var(--red);padding:10px 12px;background:var(--card);color:var(--text)}
+.board{background:var(--card);color:var(--text);text-align:center;border:1px solid var(--ink);border-radius:4px;padding:6px;margin-bottom:10px;font:500 13px Unbounded,Onest,sans-serif;letter-spacing:.2em}
+.room{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.room button{min-height:68px;font-size:14px}
+.room span{display:grid;place-items:center;border:1px dashed var(--mute);border-radius:4px;color:var(--mute);font-size:14px}
+.line{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--grid);border-radius:4px;padding:8px 8px 8px 14px;margin-bottom:6px;font-weight:600}
+.step{display:flex;align-items:center;gap:6px}.step button{width:48px;font-size:22px}.step b{min-width:34px;text-align:center;font:500 18px "JetBrains Mono",monospace}
+.choice{display:block;width:100%;text-align:left;padding:14px;margin-bottom:8px}.choice small{display:block;font-weight:400;margin-top:2px;opacity:.7}
+svg.map{display:block;width:100%;height:auto;max-height:75vh;background:var(--card);border:1px solid var(--grid);border-radius:4px;margin:10px 0}
+svg text{fill:var(--text);font:500 34px "JetBrains Mono",monospace;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+g[role]{cursor:pointer}
+.info{background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:14px;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:8px;align-items:center;font-size:14px;margin-top:8px}.bar div{height:4px;background:var(--grid)}.bar i{display:block;width:100%;height:100%;background:var(--ink);transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}.bar span:last-child{font-family:"JetBrains Mono",monospace;text-align:right}
+.top{display:flex;justify-content:space-between;width:100%;padding:0 14px;align-items:center;margin-bottom:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--ink);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:448px;margin:auto;display:flex;gap:8px}nav button{flex:1;min-height:52px}nav .go{flex:2;background:var(--ink);border-color:var(--ink);color:var(--onink)}
+.info h3{font:500 14px Unbounded,Onest,sans-serif;margin:16px 0 4px}
+.way{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:8px 0;border-top:1px solid var(--grid)}.way b{font:500 14px "JetBrains Mono",monospace}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popin{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes drift{to{transform:translate(20px,20px)}}
+@keyframes press{50%{transform:scale(.93)}}
+@keyframes spin{from{opacity:0;transform:rotate(-120deg) scale(.4)}to{opacity:1;transform:none}}
+@keyframes navin{from{transform:translateY(100%)}to{transform:none}}
+body::before{content:"";position:fixed;inset:-20px;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:20px 20px;animation:drift 4s linear infinite;will-change:transform}
+body:not(.go) main,body:not(.go) nav{visibility:hidden}
+.go .mark{animation:spin .9s cubic-bezier(.2,.8,.2,1) both}
+.go .brand b{animation:rise .6s .2s both}
+.go .brand::after{animation:grow .9s .1s cubic-bezier(.2,.8,.2,1) both}
+.go h1{animation:rise .6s .3s both}
+.go .progress{animation:fade .6s .4s both}
+.go nav{animation:navin .6s .4s cubic-bezier(.2,.8,.2,1) both}
+#view.anim>*{animation:slide .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(min(var(--i,0),9)*55ms + var(--b,60ms))}
+#view.anim .room>*{animation:popin .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--j,0)*35ms + var(--b,60ms) + 120ms)}
+.map g{transform-box:fill-box;transform-origin:center}
+#view.anim .map g{animation:popin .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(min(var(--i,0),30)*14ms + var(--b,60ms) + 200ms)}
+.tch{transform-box:fill-box;transform-origin:center}
+#view.anim .map g.tch{animation:popin .5s calc(var(--b,60ms) + 450ms) cubic-bezier(.2,.8,.2,1) backwards}
+.cone{animation:fade .5s .1s both}
+.way{animation:rise .4s backwards}
+button{transition:background .15s,border-color .15s,color .15s,transform .12s}
+button:active:not(:disabled){transform:scale(.96)}
+.pop{animation:press .25s}
+@media(max-width:700px){
+}
+@media(max-width:380px){.ibot{padding-left:14px;padding-right:14px}.ibot button{font-size:13px}}
+
+/* ===== extra motion: transform/opacity only ===== */
+@keyframes slide{from{opacity:0;transform:translate3d(var(--dx,0px),14px,0)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translate3d(var(--ox,0px),0,0)}}
+@keyframes bump{40%{transform:scale(1.35)}}
+@keyframes barbump{40%{transform:scaleY(2.4)}}
+@keyframes ping{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.3)}}
+@keyframes sheen{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@keyframes soft{from{opacity:.55}}
+@keyframes swap{from{opacity:0;transform:translate3d(0,8px,0)}}
+@keyframes turn{to{transform:rotate(360deg)}}
+.boot{--b:450ms}
+#view.leave>*{animation:out .19s ease-in both}
+.map g.new{animation:popin .4s cubic-bezier(.2,.8,.2,1) backwards}
+svg.map.soft{animation:soft .2s ease-out}
+.ping{opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 1.5s ease-out 1.3s 3}
+.info.sw{animation:swap .3s cubic-bezier(.2,.8,.2,1)}
+.step b.bump{animation:bump .3s cubic-bezier(.2,.8,.2,1)}
+.progress i.bump{animation:barbump .5s cubic-bezier(.2,.8,.2,1)}
+.go .mark.turn{animation:turn .8s cubic-bezier(.2,.8,.2,1)}
+.mark{cursor:pointer}
+nav .go{position:relative;overflow:hidden}
+nav .go::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--onink) 22%,transparent) 50%,transparent 70%);transform:translateX(-130%);animation:sheen 3.4s 1.6s infinite}
+g[role]{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){
+  button:hover:not(:disabled){transform:translateY(-1px)}
+  button:active:not(:disabled){transform:scale(.96)}
+  g[role]:hover{transform:scale(1.05)}
+}
+.lite body::before,.lite nav .go::after,.lite .ping{animation:none;display:none}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Study-friendly seat status colors */
+.map g[data-i] rect:nth-of-type(2){fill:var(--hc)!important;fill-opacity:.55!important;stroke:var(--hc)!important}
+.map g.on rect:nth-of-type(2){stroke:var(--ink)!important}
+.legend{height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(0 72% 45%),hsl(60 72% 45%),hsl(120 72% 45%));margin:-4px 0 4px}
+.rt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rt button{min-height:44px;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+em{font-style:normal;font-size:10px;border:1px solid var(--grid);padding:0 4px;border-radius:3px;color:var(--mute)}
+.cat small{display:block;color:var(--mute);font-size:12px;margin:3px 0 8px}
+.wl{display:block;margin-top:10px;font-size:13px}summary{cursor:pointer;font-weight:600}
+.cr{display:grid;grid-template-columns:120px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin-top:8px}.cr b{font:500 12px "JetBrains Mono",monospace;text-align:right}.d2 i{display:block;height:5px;margin:1px 0;border-radius:2px}
+.seat-analysis ul{margin:2px 0 8px 18px;font-size:14px}
+.top.grade-green{border-left:4px solid #22c55e}.top.grade-yellow{border-left:4px solid #eab308}.top.grade-red{border-left:4px solid #ef4444}
+.seat-analysis{border-top:1px solid var(--grid);padding:12px 0}.seat-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.seat-head strong{font:600 16px 'JetBrains Mono',monospace}.grade-caption{font-size:12px;margin:3px 0 8px;color:var(--mute)}
+.seat-analysis.grade-green .seat-head strong,.seat-analysis.grade-green .grade-caption{color:#22c55e}
+.seat-analysis.grade-yellow .seat-head strong,.seat-analysis.grade-yellow .grade-caption{color:#eab308}
+.seat-analysis.grade-red .seat-head strong,.seat-analysis.grade-red .grade-caption{color:#ef4444}
+.seat-analysis .bar i{background:currentColor}.seat-analysis.grade-green .bar i{background:#22c55e}.seat-analysis.grade-yellow .bar i{background:#eab308}.seat-analysis.grade-red .bar i{background:#ef4444}
+@media(max-width:390px){.bar{grid-template-columns:122px 1fr 30px;font-size:12px;gap:6px}}
+
+/* ===== booking ===== */
+.views{margin-top:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.stats div{background:var(--card);border:1px solid var(--grid);border-radius:4px;padding:8px;font-size:12px;color:var(--mute)}.stats b{display:block;font:500 20px "JetBrains Mono",monospace;color:var(--text)}
+.seat .box{fill:var(--card);stroke:var(--mute);stroke-width:3}.seat.pick .box{fill:var(--grid);stroke:var(--ink);stroke-width:7;stroke-dasharray:12 7}.seat.pick{animation:blink 1.4s ease-in-out infinite}.seat.taken .box{fill:var(--mark);stroke:var(--mark)}.seat.taken text{fill:var(--marktext)}.seat.info-on .box,.seat.clash .box{stroke:var(--mute);stroke-width:9}.seat.clash .box{stroke-dasharray:6 5}.seat:focus-visible .box{stroke:var(--ink);stroke-width:10}
+@keyframes blink{50%{opacity:.6}}
+.keys{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin-bottom:12px}.keys i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border:1px solid var(--mute);border-radius:3px}.keys .k1{border:2px dashed var(--ink);background:var(--grid)}.keys .k2{background:var(--mark);border-color:var(--mark)}
+.wide{width:100%;margin-bottom:8px;padding:8px 12px}.primary,.primary:hover{background:var(--ink);border-color:var(--ink);color:var(--onink)}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--grid)}.who>span{min-width:0;overflow-wrap:anywhere}.who small{display:block;color:var(--mute)}.who button{min-height:44px;padding:0 12px;font-size:13px;flex:none}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;padding:12px;background:color-mix(in srgb,var(--bg) 78%,transparent)}.sheet{width:100%;max-width:448px;max-height:85vh;max-height:85dvh;overflow:auto;background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:16px;animation:swap .25s}.sheet h2{margin-top:0;overflow-wrap:anywhere}.sheet label{display:block;font-size:14px;margin-top:12px}.sheet input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;font:16px Onest,system-ui,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--mute);border-radius:4px}.sheet input[aria-invalid=true]{border:2px dashed var(--ink)}.err{display:block;font-size:13px;font-weight:600}.sheet .rt{margin:16px 0 0}
+.toast{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:448px;margin:auto;padding:12px 14px;border-radius:4px;background:var(--ink);color:var(--onink);font-weight:600;animation:swap .25s}.lite .seat.pick{animation:none}
+
+.who .choice{flex:1;min-width:0;margin:0}
+</style>
+</head>
+<body>
+</div><main><div class="brand"><svg class="mark" viewBox="0 0 1065 1083" aria-hidden="true"><path fill="currentColor" d="M746 492 736 481 720 474 709 474 694 480 684 490 669 522 651 550 636 570 609 600 577 628 547 649 507 670 475 683 423 697 378 704 350 706 118 707 92 712 66 723 46 737 30 753 15 775 9 787 3 806 0 823 1 856 5 874 18 903 29 918 41 930 55 940 284 1074 315 1082 347 1082 374 1077 394 1070 419 1058 442 1044 472 1022 500 998 534 965 573 920 596 890 640 823 656 795 690 724 712 669 726 627 738 581 750 515 750 503ZM994 444 970 437 940 435 914 439 894 446 869 461 850 479 831 510 781 638 690 860 683 882 681 901 682 917 687 939 694 955 703 970 721 989 745 1004 774 1012 794 1012 811 1009 832 1000 1024 880 1045 861 1059 837 1064 817 1064 533 1056 504 1042 481 1020 459ZM205 40 160 59 139 72 117 89 90 115 80 127 61 155 49 177 37 206 29 233 22 281 23 326 29 361 35 383 57 436 83 478 103 503 131 531 157 553 215 591 256 613 307 637 335 648 354 652 375 653 389 650 405 642 417 630 424 617 427 602 427 165 423 138 410 107 398 89 388 78 367 60 336 43 311 35 283 31 245 32ZM884 37 854 17 826 6 792 0 757 1 724 8 694 21 669 37 636 67 598 115 574 152 539 218 516 272 494 337 474 420 475 436 480 447 485 453 493 459 504 463 518 463 536 456 674 376 882 258 899 244 916 223 930 195 937 166 937 135 930 104 918 78 906 60Z"/></svg><b>COOPER</b><button class="lang-switch" type="button" data-k="lang">РУС</button></div><h1>Анализ видимости класса</h1><div class="progress" id="prog" role="img"></div><section id="view"></section></main>
+<nav><div id="nav"></div></nav>
+<script>
+let A=true,DX=0,busy=false,prevKeys=null,lastSel,ct=0;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if((navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2))document.documentElement.classList.add('lite');
+let S={t:[1,0],g:0,rows:[5,5,5],per:2,chess:false},step=0,sel=null;
+try{const v=JSON.parse(localStorage.getItem('desk'));if(v&&v.rows&&v.t)S=Object.assign(S,v)}catch(e){}
+if(S.per==2)S.chess=false;
+/* ===== simulation defaults (state lives in S.sim) ===== */
+const CAT=['dist','peer','occ','fov','pres','chg','nbr','space'],STATIC=[0,1,0,0,0,0,1,1],DEFW=[20,15,20,15,15,5,5,5],ROUTES=['free','perimeter','zigzag','custom'];
+S.sim=Object.assign({v:2,route:'zigzag',speed:1,pause:1,rep:2,vary:false,seed:7,dur:120,custom:[],w:DEFW.slice(),time:0,rate:4},S.sim,{play:false});
+if(S.sim.v!=5){S.sim.w=DEFW.slice();S.sim.v=5}
+if(!Array.isArray(S.sim.w)||S.sim.w.length!=CAT.length||S.sim.w.reduce((a,b)=>a+b,0)!=100)S.sim.w=DEFW.slice();
+let cmp=null,cmpMode=false,wOpen=false,raf=0,lt=0;
+const $=id=>document.getElementById(id);
+const V=['спереди','сбоку посередине','сзади'],H=['слева','по центру','справа'];
+const steps=()=>['t','g','rows','per',...(S.per==1?['chess']:[]),'res'];
+const n=v=>Math.round(v*100);
+
+function layout(){
+  const maxX=(S.rows.length-1)*1.6,desks=[];
+  S.rows.forEach((c,r)=>{for(let d=0;d<c;d++){
+    const side=S.per==1&&S.chess?((r+d)%2?1:-1):0;
+    desks.push({r,d,x:r*1.6,y:d*1.25,off:S.per==2?[-.33,.33]:[side*.33]});
+  }});
+  const maxY=Math.max(...desks.map(k=>k.y));
+  const [c,g]=S.t;
+  const t={x:c==1?maxX/2:(c==0?0:maxX)+(g==1?(c-1)*1.7:0),y:g==0?-1.4:g==2?maxY+1.4:maxY/2};
+  return{desks,t,maxX,maxY};
+}
+const gz=L=>{const{t,maxX,maxY}=L;return[(S.g==1?maxX*.25:S.g==2?maxX*.75:maxX/2)-t.x,maxY/2-t.y]};
+/* ===== COOPER SIM ENGINE: pure geometry/scoring, no DOM ===== */
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const hm=v=>`hsl(${Math.round(clamp(v/100)*120)} 72% 45%)`;
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const effRoute=()=>S.sim.route=='custom'&&S.sim.custom.length<2?'zigzag':S.sim.route;
+function routeNodes(L,kind){
+  const{maxX,maxY}=L,R=S.sim,rnd=rng(R.seed),lanes=Array.from({length:S.rows.length+1},(_,i)=>-.8+i*1.6);let p=[];
+  if(kind=='perimeter'){const a=-1.1,b=maxX+1.1,c=-.9,d=maxY+.9,m=(a+b)/2,e=(c+d)/2;p=[[a,c],[m,c],[b,c],[b,e],[b,d],[m,d],[a,d],[a,e]]}
+  else if(kind=='zigzag')lanes.forEach((x,i)=>p.push([x,i%2?maxY+.8:-.8],[x,i%2?-.8:maxY+.8]));
+  else if(kind=='free')for(let i=0;i<8;i++)p.push([lanes[Math.floor(rnd()*lanes.length)],-.6+rnd()*(maxY+1.2)]);
+  else p=R.custom.map(q=>q.slice());
+  if(R.vary&&kind!='custom')p=p.map(q=>[q[0]+(rnd()-.5)*.5,q[1]+(rnd()-.5)*.5]);
+  return p;
+}
+/* The track is measured in seconds. All scoring and playback map the selected
+   simulation duration onto the complete generated track. */
+function buildTrack(L,kind){
+  const R=S.sim,t=L.t,cyc=routeNodes(L,kind),nodes=[[t.x,t.y]];
+  for(let r=0;r<R.rep;r++)nodes.push(...cyc);if(cyc.length)nodes.push([t.x,t.y]);
+  const seg=[];let T=0,px=t.x,py=t.y,h=0;
+  const add=(d,x,y)=>{seg.push({t0:T,t1:T+d,x0:px,y0:py,x1:x,y1:y,h});T+=d;px=x;py=y};
+  nodes.forEach((q,i)=>{if(i){const len=Math.hypot(q[0]-px,q[1]-py);if(len>1e-6){h=Math.atan2(q[1]-py,q[0]-px);add(len/Math.max(R.speed,.05),q[0],q[1])}}if(R.pause>0)add(R.pause,px,py)});
+  return{seg,T,home:[t.x,t.y]};
+}
+function posAt(tr,time){
+  const s=tr.seg;if(!s.length)return{x:tr.home[0],y:tr.home[1]};
+  const g=time<s[s.length-1].t1?s.find(q=>time<q.t1):s[s.length-1],u=g.t1>g.t0?clamp((time-g.t0)/(g.t1-g.t0)):1;
+  return{x:g.x0+(g.x1-g.x0)*u,y:g.y0+(g.y1-g.y0)*u};
+}
+function segmentBlocked(a,b,obstacles,ignoreA,ignoreB,radius=.22){
+  const vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;if(len2<1e-8)return false;
+  return obstacles.some(o=>{if(o===ignoreA||o===ignoreB)return false;const u=((o.px-a.x)*vx+(o.y-a.y)*vy)/len2;if(u<=.06||u>=.94)return false;const dx=o.px-(a.x+u*vx),dy=o.y-(a.y+u*vy);return dx*dx+dy*dy<radius*radius});
+}
+function evalSeats(L,tr){
+  const R=S.sim,seats=L.seats,t=L.t,[gx,gy]=gz(L),F=Math.PI/3;
+  const N=tr?clamp(Math.round(R.dur/2),30,120):1,P=[];
+  for(let i=0;i<N;i++){
+    const raw=tr?posAt(tr,tr.T*i/(N-1||1)):{x:t.x,y:t.y};
+    P.push({...raw,h:Math.atan2(t.y+gy-raw.y,t.x+gx-raw.x)});
+  }
+  const out=[];
+  seats.forEach(s=>{
+    let distSum=0,blocked=0,near=0;const detections=[];
+    P.forEach(p=>{
+      const dx=s.px-p.x,dy=s.y-p.y,len=Math.hypot(dx,dy)||1e-6;
+      distSum+=clamp((len-.8)/18);
+      let a=Math.atan2(dy,dx)-p.h;a=Math.atan2(Math.sin(a),Math.cos(a));
+      const aa=Math.abs(a);
+      // Approximate visual sensitivity: fovea, parafovea, then peripheral field.
+      const angular=aa<=Math.PI/36?1:aa<=Math.PI/12?.82:aa<=F?.48:0;
+      const obstructed=segmentBlocked(p,s,seats,s,s,.24);
+      if(obstructed)blocked++;
+      if(len<1.8)near++;
+      // Distance attenuation and line-of-sight are combined into a visibility estimate.
+      const acuity=Math.exp(-len/18);
+      detections.push(clamp(angular*acuity*(obstructed?.08:1)));
+    });
+    const mean=detections.reduce((a,b)=>a+b,0)/N;
+    const sd=Math.sqrt(detections.reduce((a,b)=>a+(b-mean)**2,0)/N);
+    // COOPER semantics: higher criterion value means a less observable seat.
+    const c=[
+      distSum/N,                    // farther from teacher = less observable
+      .5,                           // peer criterion remains neutral in this model version
+      blocked/N,                    // more obstructed sightlines = less observable
+      1-mean,                       // weaker gaze/acuity detection = less observable
+      1-near/N,                     // fewer close teacher passes = less observable
+      clamp(sd*2),                  // less consistent detection = less reliably observable
+      .5,                           // neighbour criterion remains neutral in this model version
+      .5                            // spacing criterion remains neutral in this model version
+    ];
+    const score=Math.round(R.w.reduce((a,w,i)=>a+w*clamp(c[i]),0));
+    out.push({c,s:score,g:1});
+  });
+  return out;
+}
+const memo=new Map();
+function score(){
+  const key=JSON.stringify([S.rows,S.per,S.chess,S.t,S.g,Object.assign({},S.sim,{time:0,play:0,rate:0})]);
+  if(memo.has(key))return memo.get(key);
+  const L=layout(),{desks}=L,seats=[];
+  desks.forEach(k=>{k.sd=k.off.map(p=>({k,p,px:k.x+p,y:k.y}));seats.push(...k.sd)});L.seats=seats;
+  const walk=S.g==3,er=effRoute(),kinds=walk?ROUTES.filter(r=>r!='custom'||S.sim.custom.length>1):['static'],res={};
+  kinds.forEach(r=>res[r]=evalSeats(L,walk?buildTrack(L,r):null));
+  const main=walk?(res[er]?er:kinds[0]):'static';
+  seats.forEach((s,i)=>{s.f=res[main][i].c;s.s=res[main][i].s;s.g=res[main][i].g;s.alt=kinds.map(r=>res[r][i].s);s.altk=kinds;s.stab=100-(Math.max(...s.alt)-Math.min(...s.alt))});
+  desks.forEach(k=>{k.b=k.sd.reduce((a,b)=>b.s>a.s?b:a);k.s=Math.round(k.sd.reduce((a,b)=>a+b.s,0)/k.sd.length);k.f=CAT.map((_,j)=>k.sd.reduce((a,b)=>a+b.f[j],0)/k.sd.length)});
+  L.kinds=kinds;L.avg=kinds.map(r=>Math.round(res[r].reduce((a,x)=>a+x.s,0)/seats.length));
+  L.track=walk?buildTrack(L,main):null;
+  L.top=[...desks].sort((a,b)=>b.s-a.s||b.f[0]-a.f[0]).slice(0,3);
+  if(memo.size>24)memo.clear();memo.set(key,L);return L;
+}
+function setWeight(i,v){
+  const w=S.sim.w;v=clamp(Math.round(v),0,100);const rest=100-v,idx=w.map((_,j)=>j).filter(j=>j!=i),so=idx.reduce((a,j)=>a+w[j],0);
+  idx.forEach(j=>w[j]=so?Math.floor(w[j]*rest/so):Math.floor(rest/idx.length));w[i]=v;
+  const diff=100-w.reduce((a,b)=>a+b,0),big=idx.reduce((a,j)=>w[j]>w[a]?j:a,idx[0]);w[big]+=diff;
+}
+
+const cone=L=>{
+  const{t,maxX,maxY}=L,st='class="cone" fill="var(--ink)" fill-opacity=".07" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="10 8" stroke-width="3" style="pointer-events:none"';
+  if(S.g==3)return`<circle cx="${n(t.x)}" cy="${n(t.y)}" r="300" ${st}/>`;
+  const[gx,gy]=gz(L),a=Math.atan2(gy,gx),R=Math.hypot(maxX,maxY)+3,p=d=>`${n(t.x+R*Math.cos(a+d))},${n(t.y+R*Math.sin(a+d))}`;
+  return`<polygon points="${n(t.x)},${n(t.y)} ${p(-.6)} ${p(.6)}" ${st}/>`;
+};
+
+function map(res){
+  const L=res?score():layout(),{desks,t,maxX,maxY}=L;
+  const w=Math.max(maxX+5.4,8),x0=maxX/2-w/2,y0=-2.7,h=maxY+4.9;
+  const all=desks.map(k=>k.s),lo=Math.min(...all),hi=Math.max(...all);
+  let o=`<svg class="map${!res&&!A?' soft':''}" viewBox="${n(x0)} ${n(y0)} ${n(w)} ${n(h)}" aria-label="Схема класса, доска сверху"><rect x="${n(maxX/2-2.2)}" y="-260" width="440" height="50" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><text x="${n(maxX/2)}" y="-235" style="font-size:28px;letter-spacing:.2em">Доска</text>`;
+  const keys=new Set();
+  desks.forEach((k,i)=>{
+    const key=k.r+'-'+k.d;keys.add(key);const nw=!A&&prevKeys&&!prevKeys.has(key);
+    const rank=res?L.top.indexOf(k):-1,best=rank>=0,grade=k.s>=70?'green':k.s>=45?'yellow':'red';
+    const op=!res?.08:best?1:.05+.35*(hi>lo?(k.s-lo)/(hi-lo):0);
+    const dk=best?'var(--marktext)':'var(--ink)',dark=best?'style="fill:var(--marktext)"':'';
+    o+=`<g class="${nw?'new ':''}${sel===i&&res?'on':''}" style="--i:${i};--hc:${hm(k.s)}" ${res?`role="button" tabindex="0" data-i="${i}" aria-label="Ряд ${k.r+1}, парта ${k.d+1}, ${k.s} баллов"`:''}><rect x="${n(k.x-.7)}" y="${n(k.y-.52)}" width="140" height="104" rx="6" fill="var(--card)"/><rect x="${n(k.x-.7)}" y="${n(k.y-.52)}" width="140" height="104" rx="6" fill="var(--mark)" fill-opacity="${op}" stroke="var(${sel===i&&res?'--red':'--ink'})" stroke-width="${sel===i&&res?12:best?7:3}"/>${best&&A?`<rect class="ping" x="${n(k.x-.7)}" y="${n(k.y-.52)}" width="140" height="104" rx="6" fill="none" stroke="var(--ink)" stroke-width="4"/>`:''}`;
+    if(res){
+      o+=`<text x="${n(k.x)}" y="${n(k.y-(best?.24:.1))}" ${dark}${best?' data-n="'+k.s+'"':''}>${k.s}</text>${best?`<text x="${n(k.x)}" y="${n(k.y+.08)}" style="fill:var(--marktext);font-size:26px">№ ${rank+1}</text>`:''}`;
+      k.sd.forEach(s=>{const on=k.sd.length==1||s===k.b;o+=`<circle cx="${n(k.x+s.p)}" cy="${n(k.y+.36)}" r="10" fill="${on?dk:'none'}" stroke="${dk}" stroke-width="3"/>`});
+    }else k.off.forEach(p=>o+=`<circle cx="${n(k.x+p)}" cy="${n(k.y)}" r="19" fill="var(--ink)"/>`);
+    o+='</g>';
+  });
+  prevKeys=keys;
+  o+=S.g==3?'':cone(L);
+  const pl=S.g==3?routeNodes(L,effRoute()):[];
+  if(pl.length>1)o+=`<path d="${[[t.x,t.y],...pl].map((q,j)=>(j?'L':'M')+n(q[0])+','+n(q[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-dasharray="12 10" opacity=".55" style="pointer-events:none"/>`;
+  if(S.g==3&&S.sim.route=='custom')S.sim.custom.forEach(q=>o+=`<circle cx="${n(q[0])}" cy="${n(q[1])}" r="9" fill="var(--ink)" style="pointer-events:none"/>`);
+  o+=`<g class="tch"><rect x="${n(t.x-.85)}" y="${n(t.y-.4)}" width="170" height="80" rx="6" fill="var(--red)"/><text x="${n(t.x)}" y="${n(t.y)}" style="fill:var(--bg);font-size:28px">Учитель</text></g>`;
+  if(res&&S.g==3)o+='<g id="tm" style="pointer-events:none"><path id="tf" fill="var(--ink)" fill-opacity=".14" d=""/><circle id="tc" r="22" cx="0" cy="0" fill="var(--ink)" stroke="var(--bg)" stroke-width="5"/></g>';
+  o+='</svg>';
+  return{o,L};
+}
+
+const stepper=(label,key,val,min,max)=>`<div class="line"><span>${label}</span><span class="step"><button data-k="${key}" data-v="-1" aria-label="${label}: меньше" ${val<=min?'disabled':''}>−</button><b>${val}</b><button data-k="${key}" data-v="1" aria-label="${label}: больше" ${val>=max?'disabled':''}>+</button></span></div>`;
+const choice=(k,v,on,title,note)=>`<button class="choice" data-k="${k}" data-v="${v}" aria-pressed="${on}">${title}<small>${note}</small></button>`;
+
+let LANG='ru';
+try{LANG=localStorage.getItem('cooper-lang')==='kk'?'kk':'ru'}catch(e){}
+const KK={
+'Оценка показывает примерную устойчивость визуального наблюдения за местами в классе. Учитываются направление взгляда, расстояние, препятствия и маршрут учителя. Это учебная геометрическая модель, а не система наблюдения за конкретными людьми. ':'Бағалау көрші орындарды көру мүмкіндігін және орынның мұғалімнің көру бағыты мен жүру жолына қаншалықты ашық екенін ескереді. Көру геометриясы, қашықтық және көршілердің орналасуы есепке алынады. Бұл — шамамен жасалған модель, кепілдік емес.',
+'Анализ видимости класса':'Сыныптың көрінуін талдау','Где стоит стол учителя?':'Мұғалімнің үстелі қайда орналасқан?','Нажми на место в классе. Доска сверху.':'Сыныптағы орынды таңда. Тақта жоғарыда.','Доска':'Тақта','Спереди':'Алдыңғы жақ','Сбоку':'Бүйір жақ','Сзади':'Артқы жақ','слева':'сол жақта','по центру':'ортада','справа':'оң жақта','Как направлен обзор учителя?':'Мұғалім қай жаққа қарайды?','Пунктир показывает условный сектор обзора. Модель учитывает центральную и периферическую область зрения.':'Үзік сызық мұғалімнің көру аймағын көрсетеді.','На весь класс':'Бүкіл сыныпқа','Смотрит в центр, обзор ровный':'Сыныптың ортасына қарайды','На левую половину':'Сол жақ бөлікке','Правая часть класса остаётся в тени':'Сыныптың оң жағы назардан тыс қалады','На правую половину':'Оң жақ бөлікке','Левая часть класса остаётся в тени':'Сыныптың сол жағы назардан тыс қалады','Ходит по всему классу':'Бүкіл сыныпты аралайды','Показываем маршрут движения; оценка учитывает близость к его пути':'Қозғалыс бағыты көрсетіледі','Ряды и парты':'Қатарлар мен парталар','Ряды считаются слева направо, если смотреть на доску.':'Тақтаға қарап тұрғандағы солдан оңға қарай саналады.','Рядов':'Қатар саны','Парт в ':'Қатардағы парталар: ','Сколько человек за партой?':'Бір партада неше оқушы отырады?','1 человек':'1 адам','Каждый сидит отдельно, можно выбрать порядок рассадки':'Әр оқушы жеке отырады','2 человека':'2 адам','Есть сосед по парте, поможем оценить видимость класса':'Партада көрші бар','Как вы сидите?':'Қалай отырасыздар?','Линейно':'Түзу қатармен','Места стоят ровно друг за другом':'Орындар бірінің артында бірі орналасады','В шахматном порядке':'Шахмат тәртібімен','Сидят по очереди то слева, то справа':'Оқушылар кезекпен солға және оңға отырады','Аудит видимости мест в классе':'Сыныптың көрінуін талдаударды талдау','Оценка показывает примерную устойчивость визуального наблюдения за местами в классе. Учитываются направление взгляда, расстояние, препятствия и маршрут учителя. Это учебная геометрическая модель, а не система наблюдения за конкретными людьми. ':'Әр парта мұғалімнен қашықтығы, сыныптың көрінуі, мұғалімнің қарау бағыты және көршілердің орналасуы бойынша бағаланады. Ұпай жоғары болған сайын орынның артықшылықтары көп. ','Маршрут учителя':'Мұғалімнің жүру бағыты','Режим обхода: программа оценивает не одну точку, а весь маршрут учителя. Она учитывает, как часто маршрут проходит рядом с местом, и снижает оценку мест, которые регулярно оказываются рядом с учителем. Место с высоким баллом может оставаться удачным даже при обходе.':'Аралау режимі: бағдарлама мұғалімнің бүкіл бағытын ескереді. Бағалау жуық есеп болып табылады.','Высокая расчётная видимость':'Жоғары есептік көріну','Средняя расчётная видимость':'Орташа есептік көріну','Низкая расчётная видимость':'Төмен есептік көріну','Доступность по расстоянию':'Мұғалімнен қашықтық','Препятствия на линии обзора':'Басқа оқушылардың көлегейлеуі','Чувствительность поля зрения':'Негізгі көру бағытына кірмеуі','Близость маршрута учителя':'Көршілердің жақындығы','Плюсы':'Артықшылықтары','Минусы':'Кемшіліктері','Место находится сравнительно далеко от учителя.':'Орын мұғалімнен салыстырмалы түрде алыс.','Место расположено близко к учителю.':'Орын мұғалімге жақын.','Обзор места частично закрыт другими учениками.':'Орынды басқа оқушылар жартылай көлегейлейді.','Место хорошо просматривается через класс.':'Орын сынып ішінен жақсы көрінеді.','Место находится в стороне от основного направления взгляда учителя.':'Орын мұғалімнің негізгі көру бағытының шетінде.','Место находится в основном секторе обзора учителя.':'Орын мұғалімнің негізгі көру аймағында.','Рядом есть соседи по парте или соседним местам.':'Жақын жерде көршілер бар.','Рядом мало соседей, поэтому меньше возможностей взаимодействовать.':'Жақын жерде көршілер аз.','Выраженных преимуществ по этим параметрам нет.':'Бұл параметрлер бойынша айқын артықшылық жоқ.','Выраженных недостатков по этим параметрам нет.':'Бұл параметрлер бойынша айқын кемшілік жоқ.','Левое место':'Сол жақ орын','Правое место':'Оң жақ орын','Твоё место':'Сенің орның','Зоны с наиболее устойчивой видимостью':'Көрінуі тұрақты аймақтар','Назад':'Артқа','Изменить класс':'Сыныпты өзгерту','Проверить видимость класса':'Сыныптың көрінуін тексеру','Дальше':'Келесі','Учитель':'Мұғалім','Результат':'Нәтиже','меньше':'азайту','больше':'көбейту',
+'Где стоит стол учителя?':'Мұғалімнің үстелі қай жерде орналасқан?',
+'Нажми на место в классе. Доска сверху.':'Сыныптағы орынды таңда. Тақта жоғарыда орналасқан.',
+'Парты':'Парталар','Спереди':'Алдыңғы жақта','Сбоку':'Бүйір жақта','Сзади':'Артқы жақта',
+'Пунктир показывает условный сектор обзора. Модель учитывает центральную и периферическую область зрения.':'Сызбадағы үзік сызық мұғалімнің көру аймағын көрсетеді. Бұл аймақтан тыс орындарды байқауы қиынырақ.',
+'Смотрит в центр, обзор ровный':'Сыныптың ортасына қарайды, көру аясы біркелкі',
+'Правая часть класса остаётся в тени':'Сыныптың оң жақ бөлігі назардан тыс қалады',
+'Левая часть класса остаётся в тени':'Сыныптың сол жақ бөлігі назардан тыс қалады',
+'Показываем маршрут движения; оценка учитывает близость к его пути':'Қозғалыс бағыты көрсетіледі; бағалау мұғалімнің жүру жолына жақындығын ескереді',
+'Ряды считаются слева направо, если смотреть на доску.':'Тақтаға қарап тұрған кезде қатарлар солдан оңға қарай саналады.',
+'Сколько человек за партой?':'Бір партада неше оқушы отырады?',
+'Каждый сидит отдельно, можно выбрать порядок рассадки':'Әр оқушы бөлек отырады, отыру тәртібін таңдауға болады',
+'Есть сосед по парте, поможем оценить видимость класса':'Партада көрші бар, қолайлы орынды анықтауға болады',
+'Места стоят ровно друг за другом':'Орындар бірінің артынан бірі түзу орналасады',
+'Сидят по очереди то слева, то справа':'Оқушылар кезекпен бірде солға, бірде оңға отырады',
+'Посадка:':'Отыру орны:','от центра парты.':'партаның ортасынан.',
+'Оценка индивидуального места.':'Жеке орынның бағасы.',
+'Каждое место оценивается отдельно - левое и правое могут получить разные результаты.':'Әр орын жеке бағаланады: сол және оң жақтағы орындардың нәтижелері әртүрлі болуы мүмкін.',
+'Ряд':'Қатар','парта':'парта','баллов':'ұпай','человек':'оқушы',
+'Шаг ':'Қадам ',' из ':' / ','Результат':'Нәтиже',
+'Оценка приблизительная: схема не знает точного положения учителя в каждый момент, особенностей класса и изменений рассадки. Используй плюсы и минусы как ориентир, а не как гарантию.':'Бағалау шамамен жасалады: сызба мұғалімнің әр сәттегі нақты орнын, сыныптың ерекшеліктерін және отыру тәртібінің өзгеруін білмейді. Артықшылықтар мен кемшіліктерді кепілдік емес, бағдар ретінде қарастыр.',
+'Режим обхода: программа оценивает не одну точку, а весь маршрут учителя. Она учитывает, как часто маршрут проходит рядом с местом, и снижает оценку мест, которые регулярно оказываются рядом с учителем. Место с высоким баллом может оставаться удачным даже при обходе.':'Аралау режимі: бағдарлама бір нүктені емес, мұғалімнің бүкіл қозғалыс бағытын талдайды. Бағалау мұғалімнің осы орынның жанынан қаншалықты жиі өтетінін ескереді. Жоғары бағаланған орын қозғалыс бағытына қарамастан қолайлы болып қалуы мүмкін.',
+'Твоё место':'Сенің орның','Зоны с наиболее устойчивой видимостью':'Талдау нәтижесі бойынша үздік орындар',
+'Проверить видимость класса':'Үздік парталарды анықтау','Изменить класс':'Сыныпты өзгерту',
+'Тілді орысшаға ауыстыру':'Орыс тіліне ауыстыру','Қазақ тіліне ауыстыру':'Қазақ тіліне ауыстыру','спереди':'алдыңғы жақта','сбоку посередине':'ортаңғы бүйір жақта','сзади':'артқы жақта','Схема класса, доска сверху':'Сынып сызбасы, тақта жоғарыда'
+};
+function trHTML(html){if(LANG!=='kk')return html;return Object.entries(KK).sort((a,b)=>b[0].length-a[0].length).reduce((v,[a,b])=>v.split(a).join(b),html)}
+function applyLanguage(){document.documentElement.lang=LANG==='kk'?'kk':'ru';document.title=LANG==='kk'?'COOPER — Сыныптың көрінуін талдау':'COOPER — Анализ видимости класса';const h=document.querySelector('h1');if(h)h.textContent=LANG==='kk'?'Сыныптың көрінуін талдау':'Анализ видимости класса';const b=document.querySelector('.lang-switch');if(b){b.textContent=LANG==='kk'?'ҚАЗ':'РУС';b.setAttribute('aria-label',LANG==='kk'?'Тілді орысшаға ауыстыру':'Қазақ тіліне ауыстыру')}}
+function render(){
+  if(S.view!='analysis')return renderBooking();
+  $('prog').style.display=$('nav').parentNode.style.display='';applyLanguage();
+  const entering=A,dxv=DX;DX=0;
+  const st=steps(),last=st.length-1;if(step>last)step=last;
+  const cur=st[step];let h='';
+  if(cur=='t'){
+    h='<h2>Где стоит стол учителя?</h2><p>Нажми на место в классе. Доска сверху.</p><div class="board">Доска</div><div class="room">';
+    for(let g=0;g<3;g++)for(let c=0;c<3;c++)h+=g==1&&c==1?'<span>Парты</span>':`<button data-k="t" data-v="${c}${g}" aria-pressed="${S.t[0]==c&&S.t[1]==g}" aria-label="${V[g]} ${H[c]}">${['Спереди','Сбоку','Сзади'][g]}<br>${H[c]}</button>`;
+    h+='</div>';
+  }
+  if(cur=='g')h='<h2>Как направлен обзор учителя?</h2><p>Пунктир показывает условный сектор обзора. Модель учитывает центральную и периферическую область зрения.</p>'+
+    choice('g',0,S.g==0,'На весь класс','Смотрит в центр, обзор ровный')+choice('g',1,S.g==1,'На левую половину','Правая часть класса остаётся в тени')+choice('g',2,S.g==2,'На правую половину','Левая часть класса остаётся в тени')+choice('g',3,S.g==3,'Ходит по всему классу','Показываем маршрут движения; оценка учитывает близость к его пути')+map().o;
+  if(cur=='rows'){
+    h='<h2>Ряды и парты</h2><p>Ряды считаются слева направо, если смотреть на доску.</p>'+stepper('Рядов','count',S.rows.length,1,5);
+    S.rows.forEach((c,i)=>h+=stepper(T('rowlbl',{i:i+1}),'r'+i,c,1,8));
+    h+=map().o;
+  }
+  if(cur=='per')h='<h2>Сколько человек за партой?</h2>'+choice('per',1,S.per==1,'1 человек','Каждый сидит отдельно, можно выбрать порядок рассадки')+choice('per',2,S.per==2,'2 человека','Есть сосед по парте, поможем оценить видимость класса')+map().o;
+  if(cur=='chess')h='<h2>Как вы сидите?</h2>'+choice('chess',0,!S.chess,'Линейно','Места стоят ровно друг за другом')+choice('chess',1,S.chess,'В шахматном порядке','Сидят по очереди то слева, то справа')+map().o;
+  if(cur=='res'&&S.view!='booking'){
+    const first=score();if(sel===null||!first.desks[sel])sel=first.desks.indexOf(first.top[0]);
+    const{o,L}=map(true),k=L.desks[sel],sm=S.sim,fmt=v=>(v>0?'+':'')+v.toFixed(1),rn=d=>`Ряд ${d.r+1}, парта ${d.d+1}`;
+    const grade=v=>v>=70?'green':v>=45?'yellow':'red';
+    const gradeLabel=v=>v>=70?'Высокая расчётная видимость':v>=45?'Средняя расчётная видимость':'Низкая расчётная видимость';
+    const nTot=L.seats.length,avg=Math.round(L.seats.reduce((a,s)=>a+s.s,0)/nTot),walk=S.g==3;
+    const seatPanel=(seat,label)=>{
+      const rows=CAT.map((c,j)=>{const v=seat.f[j];return `<div class="cat"><div class="bar"><span>${T('c.'+c)} <em>${T(STATIC[j]?'static':'dyn')}</em></span><div><i style="transform:scaleX(${v});background:${hm(v*100)};animation-delay:${j*60}ms"></i></div><span>${Math.round(v*100)}</span></div><small>${T('e.'+c+(v>=.5?1:0))} · ${sm.w[j]}% → ${(sm.w[j]*v).toFixed(1)}</small></div>`}).join('');
+      const pros=CAT.filter((c,j)=>seat.f[j]>=.6).map(c=>T('e.'+c+'1')),cons=CAT.filter((c,j)=>seat.f[j]<=.4).map(c=>T('e.'+c+'0'));
+      const rank=1+L.seats.filter(x=>x.s>seat.s).length;
+      const alt=seat.altk.length>1?`<b>${T('byroute')}</b>`+seat.altk.map((r,j)=>`<div class="way"><span>${T('r.'+r)}</span><b>${seat.alt[j]}</b></div>`).join('')+`<p>${T('stab',{v:seat.stab,a:Math.min(...seat.alt),b:Math.max(...seat.alt)})}</p>`:'';
+      return `<section class="seat-analysis grade-${grade(seat.s)}"><div class="seat-head"><b>${label}</b><strong><span data-n="${seat.s}">${seat.s}</span>/100</strong></div><div class="grade-caption">${gradeLabel(seat.s)}</div>${rows}<p>${T('calc',{s:seat.s})} ${T('rank',{r:rank,n:nTot,a:avg})}</p><div class="pros-cons"><b>Плюсы</b><ul>${pros.map(x=>`<li>${x}</li>`).join('')||'<li>Выраженных преимуществ по этим параметрам нет.</li>'}</ul><b>Минусы</b><ul>${cons.map(x=>`<li>${x}</li>`).join('')||'<li>Выраженных недостатков по этим параметрам нет.</li>'}</ul></div>${alt}</section>`};
+    const seatText=S.per==2?'Каждое место оценивается отдельно - левое и правое могут получить разные результаты.':(k.off[0]?`Посадка: ${k.off[0]<0?'слева':'справа'} от центра парты.`:'Оценка индивидуального места.');
+    const simUI=walk?`<div class="info"><b>${T('sim')}</b><div class="rt">${ROUTES.map(r=>`<button data-k="x_route" data-v="${r}" aria-pressed="${sm.route==r}">${T('r.'+r)}</button>`).join('')}</div>${sm.route=='custom'?`<p>${T(sm.custom.length<2?'fallback':'custom.hint',{n:sm.custom.length})}</p><button data-k="x_cclr" ${sm.custom.length?'':'disabled'}>${T('clear')}</button>`:''}${stepper(T('speed'),'x_speed',sm.speed,.25,3)}${stepper(T('pause'),'x_pause',sm.pause,0,10)}${stepper(T('rep'),'x_rep',sm.rep,1,6)}${stepper(T('dur'),'x_dur',sm.dur,30,300)}<div class="rt"><button data-k="x_vary" aria-pressed="${sm.vary}">${T('vary')}</button><button data-k="x_seed">${T('reseed')}</button><button data-k="x_play">${T(sm.play?'pausebtn':'play')}</button><button data-k="x_restart">${T('restart')}</button></div><button class="choice" data-k="x_rate">${T('rate',{r:sm.rate})}</button><label for="tl">${T('tl')}: <span id="tt"></span></label><input type="range" id="tl" min="0" max="${sm.dur}" step="0.5" value="${sm.time}"><b style="display:block;margin-top:12px">${T('avgroute')}</b>${L.kinds.map((r,j)=>`<div class="way"><span>${T('r.'+r)}</span><b>${L.avg[j]}</b></div>`).join('')}</div>`:`<p class="patrol-note">${T('staticnote')}</p>`;
+    const kc=cmpMode&&cmp!==null&&cmp!==sel?L.desks[cmp]:null;
+    const bars=(x,y)=>[x,y].map(v=>`<i style="width:${Math.round(v*100)}%;background:${hm(v*100)}"></i>`).join('');
+    const cmpUI=`<button class="choice" data-k="x_cmp" aria-pressed="${cmpMode}">${T(cmpMode?'cmpoff':'cmpbtn')}${cmpMode&&!kc?`<small>${T('cmphint')}</small>`:''}</button>`+(kc?`<div class="info"><b>${T('cmpt')}</b><p>A — ${rn(k)}<br>B — ${rn(kc)}</p><div class="cr"><span>${T('total')}</span><div class="d2">${bars(k.s/100,kc.s/100)}</div><b>${fmt(k.s-kc.s)}</b></div>${CAT.map((c,j)=>`<div class="cr"><span>${T('c.'+c)}</span><div class="d2">${bars(k.f[j],kc.f[j])}</div><b>${fmt(sm.w[j]*(k.f[j]-kc.f[j]))}</b></div>`).join('')}</div>`:'');
+    const wUI=`<details id="wd" class="info" ${wOpen?'open':''}><summary>${T('w.title')}</summary>${CAT.map((c,j)=>`<label class="wl"><span>${T('c.'+c)} — ${sm.w[j]}%</span><input type="range" min="0" max="100" step="1" value="${sm.w[j]}" data-w="${j}" aria-label="${T('c.'+c)}"></label>`).join('')}<button data-k="x_wreset" style="width:100%;margin-top:10px">${T('w.reset')}</button></details>`;
+    h=`<h2>Аудит видимости мест в классе</h2><p>Оценка показывает примерную устойчивость визуального наблюдения за местами в классе. Учитываются направление взгляда, расстояние, препятствия и маршрут учителя. Это учебная геометрическая модель, а не система наблюдения за конкретными людьми. </p>${o}<div class="legend" role="img" aria-label="${T('legend')}"></div><p style="font-size:12px">${T('legend')}</p>${simUI}<div class="info${!A&&lastSel!==undefined&&lastSel!==sel?' sw':''}" aria-live="polite"><b>${rn(k)}</b><p>${seatText}</p>${S.per==2?seatPanel(k.sd[0],'Левое место')+seatPanel(k.sd[1],'Правое место'):seatPanel(k.sd[0],'Твоё место')}</div>${cmpUI}`;
+    h+='<h3>Зоны с наиболее устойчивой видимостью</h3>';
+    h+=L.top.map((d,i)=>{const[a,c]=d.sd,lbl=S.per==2?T('lr',{a:a.s,c:c.s}):'';return`<button class="top grade-${grade(d.s)}" data-k="sel" data-v="${L.desks.indexOf(d)}"><span>№ ${i+1}. ${rn(d)}${lbl}</span><span><span data-n="${d.s}">${d.s}</span>/100</span></button>`}).join('')+'<p>Оценка приблизительная: схема не знает точного положения учителя в каждый момент, особенностей класса и изменений рассадки. Используй плюсы и минусы как ориентир, а не как гарантию.</p>'+wUI;
+  }
+  h=cur!='res'?trHTML(h):viewSwitch()+(S.view=='booking'?renderBookingUI():trHTML(h));const W=$('view');W.className=A?'anim':'';W.style.setProperty('--dx',dxv*24+'px');W.innerHTML=h;[...W.children].forEach((c,i)=>c.style.setProperty('--i',i));W.querySelectorAll('.room>*').forEach((c,i)=>c.style.setProperty('--j',i));A=false;
+  const P=$('prog');if(P.children.length!=last)P.innerHTML='<i></i>'.repeat(last);[...P.children].forEach((e,i)=>e.classList.toggle('on',i<=step));
+  $('prog').setAttribute('aria-label',step<last?`Шаг ${step+1} из ${last}`:'Результат');
+  if(entering&&!RM){const c=P.children[Math.min(step,P.children.length-1)];if(c){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}}
+  if(cur=='res'&&!RM){if(entering)runCount(W,document.body.classList.contains('boot')?900:420);else if(lastSel!==sel)runCount(W.querySelector('.info'),0)}
+  lastSel=cur=='res'?sel:undefined;
+  if(cur=='res'&&S.view!='booking'&&S.g==3){updM();startLoop()}
+  $('nav').innerHTML=trHTML(cur=='res'?'<button data-k="go" data-v="-1">Назад</button><button class="go" data-k="go" data-v="new">Изменить класс</button>':`<button data-k="${step?'go':'bk_rooms'}" data-v="-1">${step?'Назад':T('bk.back')}</button><button class="go" data-k="go" data-v="1">${step==last-1?'Проверить видимость класса':'Дальше'}</button>`);
+  try{localStorage.setItem('desk',JSON.stringify(S))}catch(e){}
+}
+
+function act(e){
+  const el=e.target.closest('[data-k],[data-i],[data-seat]');if(!el||el.disabled||busy)return;
+  const {k,v,i,seat}=el.dataset;
+  if(seat!==undefined){bookingAct('seat',seat);if(e.type=='keydown')document.querySelector(`[data-seat="${seat}"]`)?.focus({preventScroll:true});return}
+  if(k&&k.startsWith('bk_'))return bookingAct(k.slice(3),v);
+  if(i!==undefined){if(cmpMode&&+i!==sel)cmp=+i;else sel=+i}
+  else if(k=='lang'){LANG=LANG==='ru'?'kk':'ru';try{localStorage.setItem('cooper-lang',LANG)}catch(e){};applyLanguage();render();return}
+  else if(k=='go'){el.classList.add('pop');return go(v)}
+  else if(k=='t')S.t=[+v[0],+v[1]];
+  else if(k=='g')S.g=+v;
+  else if(k=='count'){+v>0?S.rows.push(S.rows.at(-1)):S.rows.pop()}
+  else if(k.startsWith('x_'))simAct(k.slice(2),v)
+  else if(k[0]=='r')S.rows[+k.slice(1)]+=+v;
+  else if(k=='per'){S.per=+v;if(S.per==2)S.chess=false}
+  else if(k=='chess')S.chess=v=='1';
+  else if(k=='sel')sel=+v;
+  render();
+  if(k!='go'){const e2=document.querySelector(i!==undefined?`[data-i="${i}"]`:`[data-k="${k}"][data-v="${v}"]`);if(e2){e2.classList.add('pop');const sp=e2.closest('.step'),b=sp&&sp.querySelector('b');b&&b.classList.add('bump')}}
+}
+
+function go(v){
+  busy=true;const dir=v=='new'?-1:+v,W=$('view');
+  const finish=()=>{step=v=='new'?0:step+dir;sel=null;cmp=null;cmpMode=false;resetPick();if(v=='new')S.view='analysis';S.sim.play=false;A=true;DX=dir;scrollTo(0,0);render();busy=false};
+  if(RM){finish();return}
+  W.style.setProperty('--ox',(dir>0?-26:26)+'px');W.className='leave';
+  setTimeout(finish,190);
+}
+function runCount(root,delay){
+  if(!root)return;const els=[...root.querySelectorAll('[data-n]')];if(!els.length)return;
+  const id=++ct;els.forEach(e=>e.textContent='0');
+  setTimeout(()=>{
+    if(id!==ct)return;const t0=performance.now(),D=650;
+    const f=t=>{if(id!==ct)return;const p=Math.min(Math.max((t-t0)/D,0),1),e=1-Math.pow(1-p,3);
+      els.forEach(el=>el.textContent=Math.round(el.dataset.n*e));if(p<1)requestAnimationFrame(f)};
+    requestAnimationFrame(f);
+  },delay);
+}
+/* ===== central translations for new UI: [key, ru, kk] ===== */
+const I18N={ru:{},kk:{}};
+[['sim','Симуляция движения учителя','Мұғалімнің қозғалысын модельдеу'],
+['r.free','Свободно между партами','Парталар арасында еркін'],['r.perimeter','По периметру','Периметр бойымен'],['r.zigzag','Зигзаг между рядами','Қатарлар арасында зигзаг'],['r.custom','Свой маршрут','Өз бағытым'],
+['custom.hint','Нажимай на пустое место схемы, чтобы добавить точки. Точек: {n}','Нүкте қосу үшін сызбаның бос жерін басыңыз. Нүкте саны: {n}'],
+['fallback','Нажимай на пустое место схемы, чтобы добавить точки. Нужно минимум 2 — пока используется зигзаг.','Нүкте қосу үшін сызбаның бос жерін басыңыз. Кемінде 2 нүкте қажет — әзірге зигзаг қолданылады.'],
+['clear','Очистить маршрут','Бағытты тазалау'],['speed','Скорость, м/с','Жылдамдық, м/с'],['pause','Пауза, с','Үзіліс, с'],['rep','Повторов маршрута','Бағытты қайталау саны'],['dur','Длительность, с','Ұзақтығы, с'],
+['vary','Случайные вариации','Кездейсоқ ауытқулар'],['reseed','Новый вариант','Жаңа нұсқа'],['play','Пуск','Бастау'],['pausebtn','Пауза','Тоқтата тұру'],['restart','Заново','Қайта бастау'],
+['rate','Темп воспроизведения ×{r}','Ойнату қарқыны ×{r}'],['tl','Шкала времени','Уақыт шкаласы'],
+['now.in','зона в секторе обзора учителя','орын мұғалімнің көру аймағында'],['now.out','зона вне сектора обзора','орын көру аймағынан тыс'],
+['w.title','Веса критериев (сумма 100%)','Өлшемдер салмағы (қосындысы 100%)'],['w.reset','Сбросить веса','Салмақты бастапқы күйге қайтару'],
+['static','стат.','стат.'],['dyn','дин.','дин.'],
+['c.dist','Доступность по расстоянию','Қашықтық бойынша көріну мүмкіндігі'],['c.peer','Нейтральный фактор','Бейтарап фактор'],['c.occ','Открытая линия обзора','Ашық көру сызығы'],['c.fov','Чувствительность поля зрения','Көру өрісінің сезімталдығы'],
+['c.pres','Близость маршрута учителя','Мұғалім бағытына жақындық'],['c.chg','Стабильность видимости','Көрінудің тұрақтылығы'],['c.nbr','Нейтральный фактор рассадки','Орын тәртібінің бейтарап факторы'],['c.space','Нейтральный фактор расстояния между местами','Орындар арақашықтығының бейтарап факторы'],
+['e.dist1','Место находится в пределах более удобной для наблюдения дистанции.','Орын бақылауға ыңғайлырақ қашықтықта орналасқан.'],['e.dist0','Большая дистанция снижает расчётную заметность места.','Үлкен қашықтық орынның есептік байқалуын төмендетеді.'],
+['e.peer1','Хорошая прямая видимость нескольких соседних мест.','Бірнеше көрші орынға тікелей көру мүмкіндігі бар.'],['e.peer0','Соседние места частично закрыты или далеко.','Көрші орындар жартылай жабық немесе алыс.'],
+['e.occ1','Линия обзора чаще остаётся открытой.','Көру сызығы көбіне ашық қалады.'],['e.occ0','Препятствия часто перекрывают линию обзора.','Кедергілер көру сызығын жиі жабады.'],
+['e.fov1','Угол и дистанция дают более высокий расчётный уровень видимости.','Бұрыш пен қашықтық есептік көріну деңгейін жоғарылатады.'],['e.fov0','Угол обзора или дистанция снижают расчётный уровень видимости.','Көру бұрышы немесе қашықтық есептік көріну деңгейін төмендетеді.'],
+['e.pres1','Маршрут учителя регулярно проходит рядом с этим местом.','Мұғалімнің бағыты осы орынның жанынан жиі өтеді.'],['e.pres0','Маршрут редко проходит рядом с этим местом.','Мұғалімнің бағыты осы орынның жанынан сирек өтеді.'],
+['e.chg1','Видимость почти не меняется со временем.','Көрінім уақыт өте келе аз өзгереді.'],['e.chg0','Видимость сильно колеблется со временем.','Көрінім уақыт өте келе қатты ауытқиды.'],
+['e.nbr1','В непосредственной близости несколько занятых мест.','Жақын жерде бірнеше орын бар.'],['e.nbr0','Рядом мало занятых мест.','Жақын жерде бос орын көп.'],
+['e.space1','Ближайшее занятое место расположено близко.','Ең жақын орын жақын орналасқан.'],['e.space0','Ближайшее занятое место расположено далеко.','Ең жақын орын алыс орналасқан.'],
+['calc','Расчёт: сумма (вес × значение) = {s} из 100.','Есептеу: Σ (салмақ × мән) = 100-ден {s}.'],
+['rank','Место №{r} из {n}; средний балл по классу — {a}.','Орын №{r} / {n}; сынып бойынша орташа ұпай — {a}.'],
+['stab','Устойчивость между сценариями: {v}% (разброс {a}–{b}).','Сценарийлер арасындағы тұрақтылық: {v}% (ауытқу {a}–{b}).'],
+['byroute','Балл места по маршрутам','Бағыттар бойынша орын ұпайы'],['avgroute','Средний балл класса по маршрутам','Бағыттар бойынша сыныптың орташа ұпайы'],
+['cmpbtn','Сравнить с другим местом','Басқа орынмен салыстыру'],['cmphint','Нажми на другую парту на схеме','Сызбадағы басқа партаны басыңыз'],['cmpoff','Выключить сравнение','Салыстыруды өшіру'],
+['cmpt','Сравнение мест (разница в баллах)','Орындарды салыстыру (ұпай айырмасы)'],['total','Итого','Барлығы'],
+['guard','', ''],
+['legend','Тепловая карта: красный — низкая, жёлтый — средняя, зелёный — высокая расчётная видимость.','Жылу картасы: қызыл — төмен, сары — орташа, жасыл — жоғары есептік көріну.'],
+['staticnote','Учитель стоит на месте: динамические критерии считаются для одной позиции. Выбери «Ходит по всему классу», чтобы включить симуляцию.','Мұғалім орнында тұр: динамикалық өлшемдер бір орын үшін есептеледі. Симуляцияны қосу үшін «Бүкіл сыныпты аралайды» нұсқасын таңдаңыз.'],
+['rowlbl','Парт в {i}-м ряду','{i}-қатардағы парталар'],['lr',' · левое {a} / правое {c}',' · сол жақ {a} / оң жақ {c}']
+].forEach(([k,r,q])=>{I18N.ru[k]=r;I18N.kk[k]=q});
+function T(k,p){let s=I18N[LANG][k]??I18N.ru[k]??k;if(p)for(const q in p)s=s.replace('{'+q+'}',p[q]);return s}
+/* ===== booking: data ===== */
+if(!Array.isArray(S.bookings))S.bookings=[];
+if(S.view!='booking')S.view='analysis';
+const cart=new Set();let info=null,clash=new Set(),opener=null,toastT=0;
+const validRec=b=>b&&typeof b.seatKey=='string'&&typeof b.name=='string';
+S.bookings=S.bookings.filter(validRec);
+/* key = row:desk:seat, so a booking stays at its desk when other rows change */
+const seatKey=(k,j)=>`${k.r}:${k.d}:${j}`;
+const allSeats=()=>blayout().desks.flatMap((k,i)=>k.off.map((p,j)=>({key:seatKey(k,j),k,i,j,side:room()?.per!=1?(j?'right':'left'):'single'})));
+const getSeat=key=>allSeats().find(x=>x.key==key);
+const getBooking=key=>S.bookings.find(b=>b.room===rid&&b.seatKey==key);
+const isBooked=key=>!!getBooking(key);
+const uid=(()=>{let u;try{u=localStorage.getItem('cooper-uid')}catch(e){}if(!u){u=Date.now().toString(36)+Math.random().toString(36).slice(2,12);try{localStorage.setItem('cooper-uid',u)}catch(e){}}return u})();
+const ADMIN=new URLSearchParams(location.hash.slice(1)).get('admin')||'';
+const net={ok:null,admin:false,rooms:[]};
+const LIMIT=6;let rid=null;
+const room=()=>net.rooms.find(r=>r.id===rid);
+const mineCount=()=>S.bookings.filter(b=>b.room===rid&&b.mine).length;
+let snap='',sending=false,oneName=true,formKeys=[];
+S.bookings=[];
+const onBooking=()=>S.view!='analysis';
+/* booking layout is shared by everyone and independent of the local analysis setup */
+function blayout(){const rm=room()||{rows:[1],per:2};const keep=[S.rows,S.per,S.chess];[S.rows,S.per,S.chess]=[rm.rows,rm.per,false];const L=layout();[S.rows,S.per,S.chess]=keep;return L}
+async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-user':uid,'x-admin':encodeURIComponent(ADMIN)},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(8000)});return{status:r.status,data:await r.json()}}
+async function pull(){
+  try{const{status,data}=await api('state');if(status!=200)throw 0;S.bookings=data.bookings.filter(validRec);net.rooms=data.rooms;net.admin=data.admin;net.ok=true}catch(e){net.ok=false}
+  const next=JSON.stringify([net,S.bookings]);
+  if(next!=snap&&onBooking()&&!$('modal')&&!busy){snap=next;render()}
+}
+async function bookSeats(list){
+  try{const{status,data}=await api('book',{room:rid,items:list.map(x=>({seatKey:x.key,name:x.name}))});await pull();return status==200?{ok:true}:status==409?{bad:data.bad}:data.limit?{limit:true}:{}}catch(e){return{}}
+}
+async function cancelBooking(id){try{const{status}=await api('cancel',{id});await pull();return status==200}catch(e){return false}}
+const resetPick=()=>{cart.clear();clash.clear();info=null};
+/* ===== booking: view (uses T() only, so names never pass through trHTML) ===== */
+const esc=v=>String(v).replace(/[&<>"'$]/g,c=>`&#${c.charCodeAt(0)};`);
+const seatLabel=q=>T('bk.place',{r:q.k.r+1,d:q.k.d+1})+(q.side=='single'?'':', '+T('bk.'+q.side));
+const cut=(v,m)=>{const a=Array.from(v);return a.length>m?a.slice(0,m-1).join('')+'…':v};
+const initials=v=>v.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
+const viewSwitch=()=>`<div class="rt views" role="group" aria-label="${T('bk.mode')}">${['analysis','booking'].map(v=>`<button data-k="bk_view" data-v="${v}" aria-pressed="${S.view==v}">${T('bk.'+v)}</button>`).join('')}</div>`;
+function bookingMap(seats){
+  const{desks,maxX,maxY}=blayout(),w=Math.max(maxX+1.7,4.6),bw=Math.min(w-.2,4.4);
+  let o=`<svg class="map" viewBox="${n(maxX/2-w/2)} -160 ${n(w)} ${n(maxY+2.35)}" role="group" aria-label="${T('bk.map')}"><rect x="${n(maxX/2-bw/2)}" y="-142" width="${n(bw)}" height="50" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><text x="${n(maxX/2)}" y="-117" style="font-size:28px">${T('bk.board')}</text>`;
+  desks.forEach(k=>o+=`<rect x="${n(k.x-.75)}" y="${n(k.y-.58)}" width="150" height="116" rx="8" fill="none" stroke="var(--grid)" stroke-width="3"/>`);
+  seats.forEach((q,x)=>{
+    const b=getBooking(q.key),one=q.side=='single',cx=n(q.k.x+(one?0:q.j?.35:-.35)),cy=n(q.k.y),W=one?136:66;
+    const state=b?T('bk.taken')+': '+b.name:T(cart.has(q.key)?'bk.picked':'bk.free');
+    o+=`<g class="seat${b?' taken':''}${cart.has(q.key)?' pick':''}${info==q.key?' info-on':''}${clash.has(q.key)?' clash':''}" style="--i:${x}" role="button" tabindex="0" data-seat="${q.key}" aria-pressed="${b?info==q.key:cart.has(q.key)}" aria-label="${esc(seatLabel(q)+'. '+state)}"><rect class="box" x="${cx-W/2}" y="${cy-50}" width="${W}" height="100" rx="7"/>`;
+    o+=b?`<text x="${cx}" y="${cy-14}" style="font-size:30px">${esc(initials(b.name))}</text><text x="${cx}" y="${cy+24}" style="font-size:${one?22:18}px">${esc(cut(b.name,one?10:5))}</text>`:`<text x="${cx}" y="${cy}" style="font-size:30px">${cart.has(q.key)?'✓':one?'+':T('bk.'+q.side+'.s')}</text>`;
+    o+='</g>';
+  });
+  return o+'</svg>';
+}
+function renderBookingUI(){
+  const seats=allSeats(),byKey=new Map(seats.map(q=>[q.key,q]));
+  cart.forEach(key=>{if(!byKey.has(key)||isBooked(key))cart.delete(key)});
+  const shown=S.bookings.filter(b=>b.room===rid&&byKey.has(b.seatKey)),hidden=0;
+  const row=b=>`<div class="who"><span><b>${esc(b.name)}</b><small>${seatLabel(byKey.get(b.seatKey))}</small></span>${b.mine||net.admin?`<button data-k="bk_ask" data-v="${esc(b.id)}" aria-label="${T('bk.cancel')}: ${esc(b.name)}">${T('bk.cancel')}</button>`:''}</div>`;
+  const sel_=shown.find(b=>b.seatKey==info);
+  return `<button class="wide" data-k="bk_rooms">← ${T('bk.back')}</button><h2>${esc(room().name)}</h2><p>${T('bk.hint')}</p>${net.ok?'':`<p class="patrol-note">${T(net.ok===null?'bk.loading':'bk.offline')}</p>`}<p><b>${T('bk.mine',{n:mineCount(),m:LIMIT})}</b></p><div class="stats">${[['total',seats.length],['taken',shown.length],['free',seats.length-shown.length]].map(([k,v])=>`<div><b>${v}</b>${T('bk.'+k)}</div>`).join('')}</div>${hidden?`<p class="patrol-note">${T('bk.hidden',{n:hidden})}</p>`:''}${bookingMap(seats)}<div class="keys"><span><i></i>${T('bk.free')}</span><span><i class="k1"></i>${T('bk.picked')}</span><span><i class="k2"></i>${T('bk.taken')}</span></div><div aria-live="polite">${sel_?`<div class="info"><b>${T('bk.busy')}</b>${row(sel_)}</div>`:''}</div><div><button class="wide primary" data-k="bk_open" ${cart.size&&net.ok?'':'disabled'}>${T('bk.book')} (${cart.size})</button>${cart.size?`<button class="wide" data-k="bk_clear">${T('bk.clear')}</button>`:''}</div><div><h2>${T('bk.list')}</h2>${shown.length?[...shown].sort((a,b)=>byKey.get(a.seatKey).i-byKey.get(b.seatKey).i||a.seatIndex-b.seatIndex).map(row).join(''):`<p>${T('bk.empty')}</p>`}</div>`;
+}
+/* ===== booking: dialog, toast, actions ===== */
+function openModal(html,from){
+  closeModal();opener=from;
+  const m=document.createElement('div');m.id='modal';m.className='modal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">${html}</div>`;
+  let down=false;m.onpointerdown=e=>down=e.target===m;m.onclick=e=>{if(down&&e.target===m)closeModal(true)};
+  document.body.append(m);document.querySelectorAll('main,nav').forEach(x=>x.inert=true);
+  m.querySelector('input,button').focus();
+}
+function closeModal(redraw){
+  const m=$('modal');if(!m)return;m.remove();document.querySelectorAll('main,nav').forEach(x=>x.inert=false);
+  if(redraw)render();
+  const f=opener&&document.querySelector(opener);(f&&!f.disabled?f:document.querySelector('[data-k="bk_view"][aria-pressed="true"]'))?.focus({preventScroll:true});
+}
+function toast(msg){let t=$('toast');if(t)t.remove();t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.append(t);t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3200)}
+function openForm(){
+  const list=allSeats().filter(q=>cart.has(q.key));if(!list.length)return;formKeys=list.map(q=>q.key);
+  const one=oneName&&list.length>1;
+  const field=(label,x)=>`<label for="bn${x}">${label}</label><input id="bn${x}" maxlength="40" autocomplete="off" aria-describedby="be${x}"><span class="err" id="be${x}" aria-live="polite"></span>`;
+  const modes=list.length>1?`<div class="rt">${[1,0].map(m=>`<button data-k="bk_names" data-v="${m}" aria-pressed="${one==!!m}">${T(m?'bk.one':'bk.each')}</button>`).join('')}</div>`:'';
+  openModal(`<h2 id="mt">${T('bk.form')}</h2>${modes}<form id="bkf" novalidate>${one?`<p>${list.map(seatLabel).join('; ')}</p>`+field(T('bk.name'),0):list.map((q,x)=>field(seatLabel(q),x)).join('')}<span class="err" id="bkerr" role="alert"></span><div class="rt"><button type="button" data-k="bk_close">${T('bk.close')}</button><button type="submit" class="primary">${T('bk.save')}</button></div></form>`,'[data-k="bk_open"]');
+}
+async function submitForm(f){
+  if(sending)return;
+  const inputs=[...f.querySelectorAll('input')];
+  const list=formKeys.map((key,x)=>{const el=inputs[inputs.length==1?0:x];return{key,el,name:el.value.trim().replace(/\s+/g,' ')}});
+  list.forEach(({el,name})=>{const msg=!name?T('bk.need'):name.length>40?T('bk.long'):'';el.setAttribute('aria-invalid',!!msg);$(el.getAttribute('aria-describedby')).textContent=msg});
+  const wrong=inputs.find(el=>el.getAttribute('aria-invalid')=='true');if(wrong)return wrong.focus();
+  sending=true;const res=await bookSeats(list);sending=false;
+  if(res.ok){resetPick();$('modal')?closeModal(true):render();return toast(T('bk.done',{n:list.length}))}
+  res.bad?.forEach(key=>clash.add(key));
+  if(!f.isConnected){render();return toast(T('bk.fail'))}
+  const taken=allSeats().filter(q=>res.bad?.includes(q.key)).map(q=>seatLabel(q)+(getBooking(q.key)?' — '+getBooking(q.key).name:''));
+  $('bkerr').textContent=res.bad?T('bk.conflict')+' '+taken.join('; '):T(res.limit?'bk.limit':'bk.fail');
+}
+async function post(path,body){try{const r=await api(path,body);await pull();return r.status==200}catch(e){return false}}
+async function submitRoom(){
+  const name=$('rn').value.trim(),rows=$('rr').value.split(/[\s,;]+/).filter(Boolean).map(Number),per=+$('rp').value;
+  if(!name||!rows.length||rows.length>5||rows.some(v=>!Number.isInteger(v)||v<1||v>8)||![1,2].includes(per)){$('rerr').textContent=T('bk.badroom');return}
+  if(sending)return;sending=true;const ok=await post('room',{name,rows,per});sending=false;
+  if(ok){closeModal(true);render()}else if($('rerr'))$('rerr').textContent=T('bk.fail');
+}
+function roomsUI(){
+  const list=net.rooms.map(r=>{const total=r.rows.reduce((a,b)=>a+b,0)*r.per,free=total-S.bookings.filter(b=>b.room===r.id).length;
+    return `<div class="who"><button class="choice" data-k="bk_room" data-v="${esc(r.id)}">${esc(r.name)}<small>${T('bk.free')}: ${free} / ${total}</small></button>${net.admin?`<button data-k="bk_askroom" data-v="${esc(r.id)}" aria-label="${T('bk.del')}: ${esc(r.name)}">${T('bk.del')}</button>`:''}</div>`}).join('');
+  return `<h2>${T('bk.rooms')}</h2>${net.ok?'':`<p class="patrol-note">${T(net.ok===null?'bk.loading':'bk.offline')}</p>`}<div>${list||(net.ok?`<p>${T('bk.norooms')}</p>`:'')}</div>${net.admin?`<button class="wide primary" data-k="bk_newroom">${T('bk.newroom')}</button>`:''}<button class="wide" data-k="bk_view" data-v="analysis">${T('bk.toanalysis')}</button>`;
+}
+function renderBooking(){
+  if(S.view=='booking'&&!room())S.view='rooms';
+  const W=$('view');W.className=A?'anim':'';W.style.setProperty('--dx','0px');
+  W.innerHTML=S.view=='rooms'?roomsUI():renderBookingUI();
+  [...W.children].forEach((c,i)=>c.style.setProperty('--i',i));A=false;lastSel=undefined;
+  $('prog').style.display=$('nav').parentNode.style.display='none';
+  document.querySelector('h1').textContent=T('bk.title');
+  try{localStorage.setItem('desk',JSON.stringify(S))}catch(e){}
+}
+function bookingAct(k,v){
+  clash.clear();
+  if(k=='view'){v=v=='booking'?'rooms':v;if(S.view==v)return;S.view=v;S.sim.play=false;resetPick();A=true;pull()}
+  else if(k=='seat'){if(!getSeat(v))return;if(isBooked(v))info=info==v?null:v;else{info=null;if(cart.has(v))cart.delete(v);else if(cart.size+mineCount()>=LIMIT)toast(T('bk.limit'));else cart.add(v)}}
+  else if(k=='clear')cart.clear();
+  else if(k=='names'){oneName=v=='1';return openForm()}
+  else if(k=='rooms'||k=='room'){if(k=='room')rid=v;S.view=k=='room'?'booking':'rooms';S.sim.play=false;resetPick();A=true;scrollTo(0,0);pull()}
+  else if(k=='newroom'){const f=(id,key,val)=>`<label for="${id}">${T(key)}</label><input id="${id}" maxlength="40" value="${val}">`;
+    return openModal(`<h2 id="mt">${T('bk.newroom')}</h2><form id="rmf" novalidate>${f('rn','bk.roomname','')}${f('rr','bk.roomrows','5,5,5')}${f('rp','bk.roomper',2)}<span class="err" id="rerr" role="alert"></span><div class="rt"><button type="button" data-k="bk_close">${T('bk.close')}</button><button type="submit" class="primary">${T('bk.create')}</button></div></form>`,'[data-k="bk_newroom"]')}
+  else if(k=='askroom'){const r=net.rooms.find(x=>x.id===v);if(!r)return;
+    return openModal(`<h2 id="mt">${T('bk.delroom')}</h2><p>${esc(r.name)}</p><div class="rt"><button data-k="bk_close">${T('bk.keep')}</button><button class="primary" data-k="bk_delroom" data-v="${esc(r.id)}">${T('bk.del')}</button></div>`)}
+  else if(k=='delroom'){closeModal(true);return post('room-del',{id:v}).then(ok=>{render();if(!ok)toast(T('bk.fail'))})}
+  else if(k=='open')return openForm();
+  else if(k=='close')return closeModal(true);
+  else if(k=='ask'){const b=S.bookings.find(x=>x.id===v);if(!b)return render();const q=getSeat(b.seatKey);
+    return openModal(`<h2 id="mt">${T('bk.confirm')}</h2><p>${esc(b.name)}${q?' · '+seatLabel(q):''}</p><div class="rt"><button data-k="bk_close">${T('bk.keep')}</button><button class="primary" data-k="bk_del" data-v="${esc(b.id)}">${T('bk.cancel')}</button></div>`,`[data-k="bk_ask"][data-v="${CSS.escape(b.id)}"]`)}
+  else if(k=='del'){closeModal(true);return cancelBooking(v).then(ok=>{info=null;render();toast(T(ok?'bk.removed':'bk.fail'))})}
+  render();
+}
+document.addEventListener('submit',e=>{if(e.target.id=='rmf'){e.preventDefault();return submitRoom()}if(e.target.id=='bkf'){e.preventDefault();submitForm(e.target)}});
+document.addEventListener('keydown',e=>{
+  const m=$('modal');if(!m)return;
+  if(e.key=='Escape'){e.preventDefault();closeModal(true)}
+  else if(e.key=='Tab'){const f=[...m.querySelectorAll('input,button')],a=f[0],z=f.at(-1),c=document.activeElement;
+    if(!m.contains(c)||(e.shiftKey?c==a:c==z)){e.preventDefault();(e.shiftKey?z:a).focus()}}
+});
+[['mode','Режим','Режим'],['analysis','Анализ','Талдау'],['booking','Бронирование','Брондау'],
+['title','Бронирование мест','Орындарды брондау'],['hint','Нажми на свободные места, затем «Забронировать выбранные». Занятое место показывает имя.','Бос орындарды таңдап, «Таңдалғандарды брондау» түймесін басыңыз. Бос емес орынды бассаңыз, есімі көрсетіледі.'],
+['total','Всего мест','Барлық орын'],['taken','Занято','Бос емес'],['free','Свободно','Бос'],['picked','Выбрано','Таңдалды'],
+['map','Схема мест для бронирования, доска сверху','Брондауға арналған орындар сызбасы, тақта жоғарыда'],['board','Доска','Тақта'],
+['place','Ряд {r}, парта {d}','{r}-қатар, {d}-парта'],['left','левое место','сол жақ орын'],['right','правое место','оң жақ орын'],['left.s','Л','С'],['right.s','П','О'],
+['book','Забронировать выбранные','Таңдалғандарды брондау'],['clear','Сбросить выбор','Таңдауды тазалау'],
+['list','Брони','Брондар'],['empty','Пока никто не забронировал место. Выбери его на схеме.','Әзірге ешкім орын брондаған жоқ. Сызбадан орын таңдаңыз.'],
+['busy','Место уже занято','Бұл орын бос емес'],['cancel','Отменить бронь','Брондаудан бас тарту'],['confirm','Отменить эту бронь?','Бұл броннан бас тарту керек пе?'],['keep','Оставить','Қалдыру'],
+['form','Кто займёт места?','Орындарға кім отырады?'],['save','Забронировать','Брондау'],['close','Закрыть','Жабу'],
+['need','Введи имя.','Есімді енгізіңіз.'],['long','Не больше 40 символов.','40 таңбадан аспауы керек.'],
+['conflict','Ничего не сохранено: часть мест недоступна. Закрой окно и выбери другие.','Ештеңе сақталмады: кейбір орындар қолжетімсіз. Терезені жауып, басқа орын таңдаңыз.'],
+['gone','Такого места нет в схеме.','Сызбада мұндай орын жоқ.'],['fail','Не получилось. Проверь интернет и попробуй ещё раз.','Орындалмады. Интернетті тексеріп, қайталап көріңіз.'],
+['done','Забронировано мест: {n}','Брондалған орын саны: {n}'],['removed','Бронь отменена','Брон жойылды'],
+['hidden','Скрыто броней: {n}. Этих мест нет в текущей схеме; брони вернутся, если восстановить прежнюю.','Жасырылған брон: {n}. Бұл орындар қазіргі сызбада жоқ; бұрынғы сызбаны қалпына келтірсеңіз, брондар қайта көрінеді.']
+].forEach(([k,r,q])=>{I18N.ru['bk.'+k]=r;I18N.kk['bk.'+k]=q});
+[['one','Одно имя на все','Барлығына бір есім'],['each','Разные имена','Әртүрлі есімдер'],['name','Имя','Есімі'],
+['loading','Загружаем брони…','Брондар жүктелуде…'],['offline','Нет связи с сервером. Бронировать сейчас нельзя.','Сервермен байланыс жоқ. Қазір брондау мүмкін емес.'],
+['share','Сделать мою схему класса общей','Менің сынып сызбамды ортақ ету'],['shared','Схема обновлена для всех','Сызба барлығы үшін жаңартылды']
+].forEach(([k,r,q])=>{I18N.ru['bk.'+k]=r;I18N.kk['bk.'+k]=q});
+setInterval(()=>{if(!document.hidden&&onBooking())pull()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+[['rooms','Комнаты','Бөлмелер'],['norooms','Комнат пока нет. Их создаёт администратор.','Әзірге бөлме жоқ. Оларды әкімші құрады.'],['newroom','Создать комнату','Бөлме құру'],['create','Создать','Құру'],
+['roomname','Название комнаты','Бөлме атауы'],['roomrows','Парт в каждом ряду, через запятую','Әр қатардағы парта саны, үтір арқылы'],['roomper','Мест за партой (1 или 2)','Партадағы орын саны (1 немесе 2)'],
+['badroom','Нужны название, 1–5 рядов по 1–8 парт и 1 или 2 места за партой.','Атау, 1–8 партадан тұратын 1–5 қатар және партада 1 не 2 орын қажет.'],
+['del','Удалить','Жою'],['delroom','Удалить комнату и все её брони?','Бөлме мен оның барлық брондарын жою керек пе?'],['back','К комнатам','Бөлмелерге'],['toanalysis','Анализ видимости класса','Сыныптың көрінуін талдау'],
+['mine','Твои места: {n} из {m}','Сенің орындарың: {n} / {m}'],['limit','Можно забронировать не больше 6 мест в одной комнате.','Бір бөлмеде 6 орыннан артық брондауға болмайды.']
+].forEach(([k,r,q])=>{I18N.ru['bk.'+k]=r;I18N.kk['bk.'+k]=q});
+/* ===== simulation controls / playback (UI layer) ===== */
+function simAct(k,v){
+  const R=S.sim,d=+v;
+  if(k=='route'){R.route=v;R.time=0}
+  else if(k=='speed')R.speed=clamp(+(R.speed+d*.25).toFixed(2),.25,3);
+  else if(k=='pause')R.pause=clamp(R.pause+d,0,10);
+  else if(k=='rep')R.rep=clamp(R.rep+d,1,6);
+  else if(k=='dur')R.dur=clamp(R.dur+d*30,30,300);
+  else if(k=='vary')R.vary=!R.vary;
+  else if(k=='seed')R.seed=(R.seed*7+13)%9973;
+  else if(k=='cclr')R.custom=[];
+  else if(k=='play'){R.play=!R.play;if(R.play&&R.time>=R.dur)R.time=0}
+  else if(k=='restart'){R.time=0;R.play=true}
+  else if(k=='rate')R.rate=[1,2,4,8][([1,2,4,8].indexOf(R.rate)+1)%4];
+  else if(k=='wreset')R.w=DEFW.slice();
+  else if(k=='cmp'){cmpMode=!cmpMode;if(!cmpMode)cmp=null}
+  R.time=Math.min(R.time,R.dur);
+}
+function updM(){
+  const L=score(),tr=L.track,tc=$('tc');if(!tr||!tc||!$('tf'))return;
+  const R=S.sim,p=posAt(tr,tr.T*(R.time/Math.max(R.dur,1))),[gx,gy]=gz(L);p.h=Math.atan2(L.t.y+gy-p.y,L.t.x+gx-p.x);const F=Math.PI/3,r=170,X=n(p.x),Y=n(p.y),q=a=>`${Math.round(X+r*Math.cos(a))},${Math.round(Y+r*Math.sin(a))}`;
+  tc.setAttribute('cx',X);tc.setAttribute('cy',Y);
+  $('tf').setAttribute('d',`M${X},${Y} L${q(p.h-F)} L${q(p.h)} L${q(p.h+F)} Z`);
+  const tl=$('tl');if(tl)tl.value=R.time;
+  const s=L.desks[sel===null?0:sel].b;let d=Math.abs(Math.atan2(s.y-p.y,s.px-p.x)-p.h);d=Math.min(d,2*Math.PI-d);
+  const tt=$('tt');if(tt)tt.textContent=`${Math.round(R.time)}/${R.dur} · ${T(d<=F?'now.in':'now.out')}`;
+}
+function tick(ts){
+  const R=S.sim;if(!R.play||!$('tl')){raf=0;return}
+  R.time=Math.min(R.dur,R.time+(lt?(ts-lt)/1000:0)*R.rate);lt=ts;updM();
+  if(R.time>=R.dur){R.play=false;raf=0;render();return}
+  raf=requestAnimationFrame(tick);
+}
+function startLoop(){if(!raf&&S.sim.play){lt=0;raf=requestAnimationFrame(tick)}}
+document.addEventListener('input',e=>{if(e.target.id=='tl'){S.sim.time=+e.target.value;S.sim.play=false;updM()}});
+document.addEventListener('change',e=>{const w=e.target.dataset&&e.target.dataset.w;if(w===undefined)return;setWeight(+w,+e.target.value);render()});
+document.addEventListener('toggle',e=>{if(e.target.id=='wd')wOpen=e.target.open},true);
+document.addEventListener('click',e=>{
+  const sv=e.target.closest&&e.target.closest('svg.map');
+  if(!sv||!$('tl')||S.sim.route!='custom'||e.target.closest('g[data-i]')||S.sim.custom.length>=30)return;
+  const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());
+  S.sim.custom.push([+(q.x/100).toFixed(2),+(q.y/100).toFixed(2)]);render();
+});
+document.querySelector('.mark').addEventListener('click',e=>{const m=e.currentTarget;m.classList.remove('turn');void m.getBoundingClientRect();m.classList.add('turn')});
+document.addEventListener('click',act);
+document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.dataset&&(e.target.dataset.i!==undefined||e.target.dataset.seat!==undefined)){e.preventDefault();act(e)}});
+document.body.classList.add('go');
+applyLanguage();
+S.view='rooms';
+render();
+pull();
+</script>
+</body>
+</html>

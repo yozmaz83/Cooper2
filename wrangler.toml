@@ -1,0 +1,8 @@
+name = "cooper"
+main = "worker.js"
+compatibility_date = "2026-11-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cooper-db"
+database_id = "PASTE_D1_DATABASE_ID_HERE"
